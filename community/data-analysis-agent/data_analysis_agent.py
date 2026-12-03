@@ -20,6 +20,7 @@ import streamlit as st
 from openai import OpenAI
 import matplotlib.pyplot as plt
 from typing import List, Any, Optional
+from violin_plots import plot_violin
 
 # === Configuration ===
 # Global configuration
@@ -229,6 +230,7 @@ def PlotCodeGeneratorTool(cols: List[str], query: str) -> str:
     5. Return your answer inside a single markdown fence that starts with ```python and ends with ```.
     6. Do not include any explanations, comments, or prose outside the code block.
     7. Handle missing values (`dropna`) before plotting/aggregations.
+    8. For a violin plot, call `plot_violin(df, value_column="numeric_column", category_column="optional_group_column")` and assign its Figure to `result`. Omit `category_column` for an overall distribution. Use only columns actually listed above.
 
     """
   
@@ -285,6 +287,7 @@ def ExecutionAgent(code: str, df: pd.DataFrame, should_plot: bool):
         plt.rcParams["figure.dpi"] = DEFAULT_DPI  # Set default DPI for all figures
         env["plt"] = plt
         env["io"] = io
+        env["plot_violin"] = plot_violin
     
     try:
         # Execute the code in the environment
@@ -614,4 +617,4 @@ def main():
                 st.rerun()
 
 if __name__ == "__main__":
-    main() 
+    main()

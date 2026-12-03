@@ -19,6 +19,7 @@ Learn more about the models [here](https://developer.nvidia.com/blog/build-enter
 - **Agentic Architecture**: Modular agents for data insight, code generation, execution, and reasoning
 - **Natural Language Queries**: Ask questions about your data—no coding required
 - **Automated Visualization**: Instantly generate and display relevant plots
+- **Violin Plots**: Ask for an overall numeric distribution or compare it across categories
 - **Transparent Reasoning**: Get clear, LLM-generated explanations for every result
 - **Powered by NVIDIA Llama-3.1-Nemotron-Ultra-253B-v1 and NVIDIA Llama-3.3-Nemotron-Super-49B-v1.5**: State-of-the-art reasoning and interpretability
 
