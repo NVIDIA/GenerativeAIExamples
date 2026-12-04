@@ -31,6 +31,36 @@ test('listModels sends no authorization when key is empty; pickModel intersects 
   await assert.rejects(pickModel({ base, preferred: ['gone'] }), /No preferred model/);
 });
 
+for (const base of ['foo', 'localhost:8000/v1', 'ftp://localhost/v1', 'http://']) test(`resolveConfig rejects invalid NIM_BASE_URL: ${base}`, () => {
+  assert.throws(() => resolveConfig({ NIM_BASE_URL: base }), (e) =>
+    e instanceof NimError && e.message.includes('NIM_BASE_URL') && e.message.includes(JSON.stringify(base)) &&
+    e.message.includes('must start with http:// or https://'));
+});
+
+test('transport errors preserve the original failure for invalid bases', async () => {
+  for (const [base, target] of [['foo', 'foo'], ['localhost:8000/v1', 'localhost:8000/v1'], ['ftp://localhost/v1', 'localhost']]) {
+    for (const call of [listModels, chat, streamChat]) {
+      await assert.rejects(call({ base, ...input }), (e) =>
+        e instanceof NimError && e.cause instanceof TypeError && e.message.includes('NIM_BASE_URL') &&
+        e.message.includes(`(${target})`) && !e.message.includes('()'));
+    }
+  }
+});
+
+for (const catalog of [{}, { data: null }, { data: {} }, null]) test(`listModels rejects a malformed model catalog: ${JSON.stringify(catalog)}`, async (t) => {
+  const base = await mock(t, (req, res) => {
+    assert.equal(req.url, '/models');
+    res.end(JSON.stringify(catalog));
+  });
+  await assert.rejects(listModels({ base }), (e) =>
+    e instanceof NimError && /model catalog.*\/models.*data array/.test(e.message));
+});
+
+test('listModels accepts an empty model catalog', async (t) => {
+  const base = await mock(t, (req, res) => res.end('{"data":[]}'));
+  assert.deepEqual(await listModels({ base }), []);
+});
+
 test('chat preserves tool_calls and sends the documented request fields', async (t) => {
   const message = { role: 'assistant', content: null, tool_calls: [{ id: '1', type: 'function', function: { name: 'lookup', arguments: '{}' } }] };
   const base = await mock(t, async (req, res) => {

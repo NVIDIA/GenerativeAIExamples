@@ -10,7 +10,12 @@ export const PREFERRED_MODELS = [
 export function resolveConfig(env = process.env) {
   const base = (env.NIM_BASE_URL || DEFAULT_BASE).replace(/\/+$/, '');
   const key = env.NVIDIA_API_KEY || '';
-  if (new URL(base).hostname === 'integrate.api.nvidia.com' && !key) {
+  let url;
+  try { url = new URL(base); } catch { /* Report invalid bases with the configuration hint below. */ }
+  if (!url || !/^https?:\/\//i.test(base) || !['http:', 'https:'].includes(url.protocol)) {
+    throw new NimError(`Invalid NIM_BASE_URL ${JSON.stringify(env.NIM_BASE_URL || DEFAULT_BASE)}; it must start with http:// or https://.`);
+  }
+  if (url.hostname === 'integrate.api.nvidia.com' && !key) {
     throw new NimError('NVIDIA API key is missing or wrong. Set NVIDIA_API_KEY with a key from https://build.nvidia.com.', { status: 401 });
   }
   return { base, key, model: env.NIM_MODEL || null };
@@ -51,12 +56,17 @@ async function request({ base, key, model = null, timeoutMs }, path, body) {
 }
 function transportError(error, model, base) {
   const timeout = error.name === 'TimeoutError' || error.name === 'AbortError';
-  return new NimError(`${model || 'NIM'}: ${timeout ? 'request timed out' : `network request failed; check NIM_BASE_URL (${new URL(base).host})`}`, { model, cause: error });
+  let host = base;
+  try { host = new URL(base).host || base; } catch { /* Keep the bad base visible without masking the request error. */ }
+  return new NimError(`${model || 'NIM'}: ${timeout ? 'request timed out' : `network request failed; check NIM_BASE_URL (${host})`}`, { model, cause: error });
 }
 
 export async function listModels({ base, key, timeoutMs = 15000 }) {
   const res = await request({ base, key, timeoutMs }, '/models');
-  try { return (await res.json()).data; } catch (error) { throw transportError(error, null, base); }
+  let catalog;
+  try { catalog = await res.json(); } catch (error) { throw transportError(error, null, base); }
+  if (!Array.isArray(catalog?.data)) throw new NimError('Invalid model catalog from /models: expected a data array.');
+  return catalog.data;
 }
 export async function pickModel({ base, key, preferred = PREFERRED_MODELS }) {
   const ids = new Set((await listModels({ base, key })).map((m) => m.id));

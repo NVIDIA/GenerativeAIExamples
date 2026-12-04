@@ -45,7 +45,7 @@ Run from this directory:
 ```bash
 cd community/nim-mcp-agent-failover
 npm install
-npm test                          # 80 tests, no network, no key
+npm test                          # 102 tests, no network, no key
 bash scripts/demo.sh --offline    # five acts against the bundled mock
 ```
 
